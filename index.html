@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Gestão de Presença</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#f4f7fb;
+    color:#222;
+    min-height:100vh;
+}
+
+header{
+    background:#0f172a;
+    color:white;
+    padding:20px;
+    position:sticky;
+    top:0;
+    z-index:100;
+    box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+
+header h1{
+    font-size:24px;
+    margin-bottom:15px;
+}
+
+.top-controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+input[type="date"],
+input[type="text"]{
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    outline:none;
+    width:100%;
+}
+
+.date-box{
+    flex:1;
+    min-width:180px;
+}
+
+.search-box{
+    flex:2;
+    min-width:220px;
+}
+
+.container{
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.card-stat{
+    background:white;
+    padding:20px;
+    border-radius:18px;
+    box-shadow:0 5px 18px rgba(0,0,0,.08);
+    transition:.3s;
+}
+
+.card-stat:hover{
+    transform:translateY(-3px);
+}
+
+.card-stat h3{
+    font-size:16px;
+    margin-bottom:10px;
+    color:#555;
+}
+
+.card-stat .number{
+    font-size:28px;
+    font-weight:bold;
+}
+
+.progress{
+    background:#e5e7eb;
+    height:14px;
+    border-radius:30px;
+    overflow:hidden;
+    margin-top:12px;
+}
+
+.progress-bar{
+    height:100%;
+    background:linear-gradient(90deg,#22c55e,#16a34a);
+    width:0%;
+    transition:.4s;
+}
+
+.participants{
+    display:grid;
+    gap:15px;
+}
+
+.person{
+    background:white;
+    padding:18px;
+    border-radius:18px;
+    box-shadow:0 5px 15px rgba(0,0,0,.08);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:15px;
+    transition:.3s;
+    border-left:8px solid #d1d5db;
+}
+
+.person.present{
+    border-left-color:#16a34a;
+    background:#ecfdf5;
+}
+
+.person.absent{
+    border-left-color:#ef4444;
+    background:#fef2f2;
+}
+
+.person-name{
+    font-size:17px;
+    font-weight:bold;
+}
+
+.actions{
+    display:flex;
+    gap:10px;
+}
+
+button{
+    border:none;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.btn{
+    padding:12px 16px;
+    border-radius:12px;
+    color:white;
+    font-weight:bold;
+}
+
+.present-btn{
+    background:#16a34a;
+}
+
+.absent-btn{
+    background:#ef4444;
+}
+
+.present-btn:hover{
+    background:#15803d;
+}
+
+.absent-btn:hover{
+    background:#dc2626;
+}
+
+.menu-buttons{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin:25px 0;
+}
+
+.menu-buttons button{
+    background:#0f172a;
+    color:white;
+    padding:14px 18px;
+    border-radius:14px;
+    font-weight:bold;
+}
+
+.menu-buttons button:hover{
+    transform:scale(1.03);
+}
+
+.history{
+    margin-top:30px;
+    display:none;
+}
+
+.history-item{
+    background:white;
+    padding:16px;
+    border-radius:15px;
+    margin-bottom:12px;
+    cursor:pointer;
+    box-shadow:0 4px 10px rgba(0,0,0,.08);
+    transition:.3s;
+}
+
+.history-item:hover{
+    transform:translateX(4px);
+}
+
+.toast{
+    position:fixed;
+    bottom:20px;
+    right:20px;
+    background:#111827;
+    color:white;
+    padding:15px 20px;
+    border-radius:12px;
+    opacity:0;
+    transform:translateY(20px);
+    transition:.4s;
+    z-index:999;
+}
+
+.toast.show{
+    opacity:1;
+    transform:translateY(0);
+}
+
+.modal{
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.5);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:999;
+}
+
+.modal-content{
+    background:white;
+    width:100%;
+    max-width:600px;
+    border-radius:20px;
+    padding:25px;
+    max-height:90vh;
+    overflow:auto;
+}
+
+.modal-content h2{
+    margin-bottom:15px;
+}
+
+.close-modal{
+    background:#ef4444;
+    color:white;
+    padding:10px 16px;
+    border-radius:10px;
+    margin-top:15px;
+}
+
+.badge{
+    display:inline-block;
+    padding:5px 10px;
+    border-radius:999px;
+    color:white;
+    font-size:12px;
+    margin-left:10px;
+}
+
+.green{
+    background:#16a34a;
+}
+
+.red{
+    background:#ef4444;
+}
+
+@media(max-width:700px){
+
+    .person{
+        flex-direction:column;
+        align-items:flex-start;
+    }
+
+    .actions{
+        width:100%;
+    }
+
+    .actions button{
+        flex:1;
+    }
+
+}
+</style>
+</head>
+<body>
+
+<header>
+    <h1>📋 Gestão de Presença</h1>
+
+    <div class="top-controls">
+        <div class="date-box">
+            <input type="date" id="dateInput">
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="🔎 Procurar participante...">
+        </div>
+    </div>
+</header>
+
+<div class="container">
+
+    <div class="stats">
+
+        <div class="card-stat">
+            <h3>✅ Presentes</h3>
+            <div class="number" id="presentCount">0</div>
+        </div>
+
+        <div class="card-stat">
+            <h3>❌ Ausentes</h3>
+            <div class="number" id="absentCount">0</div>
+        </div>
+
+        <div class="card-stat">
+            <h3>📊 Taxa de Presença</h3>
+            <div class="number" id="presencePercent">0%</div>
+
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="menu-buttons">
+        <button id="historyBtn">📅 Histórico</button>
+
+        <button id="backupBtn">⬇️ Baixar Backup</button>
+
+        <button id="importBtn">⬆️ Importar Backup</button>
+
+        <button id="whatsappBtn">📱 Enviar Lista no WhatsApp</button>
+
+        <input type="file" id="importFile" hidden accept=".json">
+    </div>
+
+    <div class="participants" id="participants"></div>
+
+    <div class="history" id="history"></div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal" id="modal">
+    <div class="modal-content" id="modalContent"></div>
+</div>
+
+<script>
+
+/* =========================
+   LISTA FIXA DE PARTICIPANTES
+========================= */
+
+const participants = [
+"Isaías Kaita",
+"João Inácio",
+"Elizabeth Cambo",
+"Margarida Kofundala",
+"Miranda Chipuia",
+"Nanderson Dombaxi",
+"Catalina Tigre",
+"Teresa Matoto",
+"Teresa Mbalaca",
+"Francisco Muazambe",
+"Clayton Vandi",
+"Jai Kofundala",
+"Paulo Pogba",
+"Amândio Kofundala",
+"Carlos Januário",
+"Julieta Amado"
+];
+
+/* =========================
+   ELEMENTOS
+========================= */
+
+const participantsContainer = document.getElementById("participants");
+const dateInput = document.getElementById("dateInput");
+const searchInput = document.getElementById("searchInput");
+const historyContainer = document.getElementById("history");
+
+const presentCount = document.getElementById("presentCount");
+const absentCount = document.getElementById("absentCount");
+const presencePercent = document.getElementById("presencePercent");
+const progressBar = document.getElementById("progressBar");
+
+const toast = document.getElementById("toast");
+
+const modal = document.getElementById("modal");
+const modalContent = document.getElementById("modalContent");
+
+/* =========================
+   DATA ATUAL
+========================= */
+
+const today = new Date().toISOString().split("T")[0];
+dateInput.value = today;
+
+/* =========================
+   STORAGE
+========================= */
+
+function getAllData(){
+    return JSON.parse(localStorage.getItem("presenceData")) || {};
+}
+
+function saveAllData(data){
+    localStorage.setItem("presenceData", JSON.stringify(data));
+}
+
+function getCurrentDateData(){
+
+    const allData = getAllData();
+    const date = dateInput.value;
+
+    if(!allData[date]){
+        allData[date] = {};
+    }
+
+    saveAllData(allData);
+
+    return allData[date];
+}
+
+/* =========================
+   RENDER PARTICIPANTES
+========================= */
+
+function renderParticipants(){
+
+    participantsContainer.innerHTML = "";
+
+    const data = getCurrentDateData();
+    const search = searchInput.value.toLowerCase();
+
+    participants.forEach(name => {
+
+        if(!name.toLowerCase().includes(search)) return;
+
+        const status = data[name] || null;
+
+        const div = document.createElement("div");
+
+        div.className = "person";
+
+        if(status === "present"){
+            div.classList.add("present");
+        }
+
+        if(status === "absent"){
+            div.classList.add("absent");
+        }
+
+        div.innerHTML = `
+            <div class="person-name">${name}</div>
+
+            <div class="actions">
+                <button class="btn present-btn">✅ Presente</button>
+                <button class="btn absent-btn">❌ Ausente</button>
+            </div>
+        `;
+
+        const presentBtn = div.querySelector(".present-btn");
+        const absentBtn = div.querySelector(".absent-btn");
+
+        presentBtn.onclick = () => {
+            setStatus(name, "present");
+        };
+
+        absentBtn.onclick = () => {
+            setStatus(name, "absent");
+        };
+
+        participantsContainer.appendChild(div);
+
+    });
+
+    updateStats();
+}
+
+/* =========================
+   DEFINIR STATUS
+========================= */
+
+function setStatus(name, status){
+
+    const allData = getAllData();
+    const date = dateInput.value;
+
+    if(!allData[date]){
+        allData[date] = {};
+    }
+
+    allData[date][name] = status;
+
+    saveAllData(allData);
+
+    renderParticipants();
+
+    showToast("✔️ Presença salva automaticamente");
+}
+
+/* =========================
+   ESTATÍSTICAS
+========================= */
+
+function updateStats(){
+
+    const data = getCurrentDateData();
+
+    let present = 0;
+    let absent = 0;
+
+    Object.values(data).forEach(status => {
+
+        if(status === "present") present++;
+        if(status === "absent") absent++;
+
+    });
+
+    const total = participants.length;
+
+    const percent = Math.round((present / total) * 100);
+
+    presentCount.textContent = present;
+    absentCount.textContent = absent;
+    presencePercent.textContent = percent + "%";
+
+    progressBar.style.width = percent + "%";
+}
+
+/* =========================
+   HISTÓRICO
+========================= */
+
+function renderHistory(){
+
+    historyContainer.innerHTML = "";
+
+    const allData = getAllData();
+
+    const dates = Object.keys(allData).sort().reverse();
+
+    if(dates.length === 0){
+        historyContainer.innerHTML = "<p>Nenhum histórico encontrado.</p>";
+        return;
+    }
+
+    dates.forEach(date => {
+
+        const div = document.createElement("div");
+
+        div.className = "history-item";
+
+        div.innerHTML = `
+            <strong>📅 ${formatDate(date)}</strong>
+        `;
+
+        div.onclick = () => {
+            openHistory(date);
+        };
+
+        historyContainer.appendChild(div);
+
+    });
+
+}
+
+/* =========================
+   ABRIR HISTÓRICO
+========================= */
+
+function openHistory(date){
+
+    const allData = getAllData();
+
+    const data = allData[date];
+
+    let present = [];
+    let absent = [];
+
+    participants.forEach(name => {
+
+        if(data[name] === "present"){
+            present.push(name);
+        }
+
+        if(data[name] === "absent"){
+            absent.push(name);
+        }
+
+    });
+
+    modal.style.display = "flex";
+
+    modalContent.innerHTML = `
+        <h2>📅 ${formatDate(date)}</h2>
+
+        <p>
+            <span class="badge green">
+                Presentes: ${present.length}
+            </span>
+
+            <span class="badge red">
+                Ausentes: ${absent.length}
+            </span>
+        </p>
+
+        <br>
+
+        <h3>✅ Presentes</h3>
+
+        <ul>
+            ${present.map(p => `<li>${p}</li>`).join("")}
+        </ul>
+
+        <br>
+
+        <h3>❌ Ausentes</h3>
+
+        <ul>
+            ${absent.map(a => `<li>${a}</li>`).join("")}
+        </ul>
+
+        <button class="close-modal" onclick="closeModal()">
+            Fechar
+        </button>
+    `;
+}
+
+function closeModal(){
+    modal.style.display = "none";
+}
+
+/* =========================
+   TOAST
+========================= */
+
+function showToast(message){
+
+    toast.textContent = message;
+
+    toast.classList.add("show");
+
+    setTimeout(() => {
+        toast.classList.remove("show");
+    }, 2500);
+}
+
+/* =========================
+   FORMATAR DATA
+========================= */
+
+function formatDate(date){
+
+    const [y,m,d] = date.split("-");
+
+    return `${d}/${m}/${y}`;
+}
+
+/* =========================
+   EXPORTAR BACKUP
+========================= */
+
+document.getElementById("backupBtn").addEventListener("click", () => {
+
+    const data = getAllData();
+
+    const blob = new Blob(
+        [JSON.stringify(data, null, 2)],
+        {type:"application/json"}
+    );
+
+    const a = document.createElement("a");
+
+    a.href = URL.createObjectURL(blob);
+
+    a.download = `presenca-${today}.json`;
+
+    a.click();
+
+    showToast("⬇️ Backup baixado com sucesso");
+
+});
+
+/* =========================
+   IMPORTAR BACKUP
+========================= */
+
+document.getElementById("importBtn").addEventListener("click", () => {
+
+    document.getElementById("importFile").click();
+
+});
+
+document.getElementById("importFile").addEventListener("change", (e) => {
+
+    const file = e.target.files[0];
+
+    if(!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function(event){
+
+        try{
+
+            const importedData = JSON.parse(event.target.result);
+
+            saveAllData(importedData);
+
+            renderParticipants();
+            renderHistory();
+
+            showToast("✔️ Backup restaurado");
+
+        }catch(error){
+
+            alert("Arquivo inválido.");
+
+        }
+
+    };
+
+    reader.readAsText(file);
+
+});
+
+/* =========================
+   WHATSAPP
+========================= */
+
+document.getElementById("whatsappBtn").addEventListener("click", () => {
+
+    const data = getCurrentDateData();
+
+    let present = [];
+    let absent = [];
+
+    participants.forEach(name => {
+
+        if(data[name] === "present"){
+            present.push(name);
+        }
+
+        if(data[name] === "absent"){
+            absent.push(name);
+        }
+
+    });
+
+    const message = `
+📅 *Lista de Presença*
+Data: ${formatDate(dateInput.value)}
+
+✅ *Presentes:*
+
+${present.map(p => `• ${p}`).join("\n")}
+
+❌ *Ausentes:*
+
+${absent.map(a => `• ${a}`).join("\n")}
+
+📊 *Totais:*
+Presentes: ${present.length}
+Ausentes: ${absent.length}
+`;
+
+    const url = `https://wa.me/244957171453?text=${encodeURIComponent(message)}`;
+
+    window.open(url, "_blank");
+
+});
+
+/* =========================
+   EVENTOS
+========================= */
+
+dateInput.addEventListener("change", () => {
+
+    renderParticipants();
+
+});
+
+searchInput.addEventListener("input", () => {
+
+    renderParticipants();
+
+});
+
+document.getElementById("historyBtn").addEventListener("click", () => {
+
+    if(historyContainer.style.display === "block"){
+
+        historyContainer.style.display = "none";
+
+    }else{
+
+        historyContainer.style.display = "block";
+
+        renderHistory();
+
+    }
+
+});
+
+/* =========================
+   FECHAR MODAL AO CLICAR FORA
+========================= */
+
+window.onclick = (e) => {
+
+    if(e.target === modal){
+        closeModal();
+    }
+
+};
+
+/* =========================
+   INICIAR APP
+========================= */
+
+renderParticipants();
+renderHistory();
+
+</script>
+
+</body>
+</html>
